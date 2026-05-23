@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToDoリスト</title>
+<style>
+  body { font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px 16px; background: #f9f9f9; }
+  h1 { text-align: center; font-size: 22px; margin-bottom: 24px; }
+  .section { margin-bottom: 24px; }
+  .section-title { font-size: 16px; font-weight: bold; margin-bottom: 8px; padding-left: 8px; border-left: 4px solid; }
+  .urgent .section-title { color: #ff4d4f; border-color: #ff4d4f; }
+  .important .section-title { color: #faad14; border-color: #faad14; }
+  .other .section-title { color: #1677ff; border-color: #1677ff; }
+  .done .section-title { color: #52c41a; border-color: #52c41a; }
+  .task { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px solid #eee; }
+  .task input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+  .task span { flex: 1; font-size: 14px; }
+  .task span.done-text { text-decoration: line-through; color: #aaa; }
+  .task button { background: none; border: none; cursor: pointer; color: #ccc; font-size: 16px; }
+  .task button:hover { color: #ff4d4f; }
+  .add-row { display: flex; gap: 8px; margin-top: 8px; }
+  .add-row input { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 6px 10px; font-size: 14px; }
+  .add-row button { padding: 6px 14px; border: 1px solid #ddd; border-radius: 4px; background: #fff; cursor: pointer; font-size: 14px; }
+  .add-row button:hover { background: #f0f0f0; }
+  .add-btn { background: none; border: none; cursor: pointer; color: #aaa; font-size: 22px; float: right; margin-top: -4px; }
+</style>
+</head>
+<body>
+<h1>ToDoリスト</h1>
+
+<div class="section urgent">
+  <div class="section-title">🔥 重要・緊急 <button class="add-btn" onclick="showAdd('urgent')">＋</button></div>
+  <div id="urgent-list"></div>
+  <div class="add-row" id="urgent-add" style="display:none">
+    <input type="text" id="urgent-input" placeholder="タスクを入力..." onkeydown="if(event.key==='Enter')addTask('urgent')">
+    <button onclick="addTask('urgent')">追加</button>
+  </div>
+</div>
+
+<div class="section important">
+  <div class="section-title">⚡ 重要・非緊急 <button class="add-btn" onclick="showAdd('important')">＋</button></div>
+  <div id="important-list"></div>
+  <div class="add-row" id="important-add" style="display:none">
+    <input type="text" id="important-input" placeholder="タスクを入力..." onkeydown="if(event.key==='Enter')addTask('important')">
+    <button onclick="addTask('important')">追加</button>
+  </div>
+</div>
+
+<div class="section other">
+  <div class="section-title">📝 その他 <button class="add-btn" onclick="showAdd('other')">＋</button></div>
+  <div id="other-list"></div>
+  <div class="add-row" id="other-add" style="display:none">
+    <input type="text" id="other-input" placeholder="タスクを入力..." onkeydown="if(event.key==='Enter')addTask('other')">
+    <button onclick="addTask('other')">追加</button>
+  </div>
+</div>
+
+<div class="section done">
+  <div class="section-title">✅ 完了</div>
+  <div id="done-list"></div>
+</div>
+
+<script>
+  var sections = ['urgent','important','other'];
+  var data = JSON.parse(localStorage.getItem('todo-data')) || {urgent:[],important:[],other:[],done:[]};
+
+  function save() { localStorage.setItem('todo-data', JSON.stringify(data)); }
+
+  function render() {
+    sections.forEach(function(sec) {
+      var el = document.getElementById(sec+'-list');
+      el.innerHTML = '';
+      data[sec].forEach(function(task, i) {
+        var div = document.createElement('div');
+        div.className = 'task';
+        div.innerHTML = '<input type="checkbox" onchange="complete(\''+sec+'\','+i+')">' +
+          '<span>'+task+'</span>' +
+          '<button onclick="deleteTask(\''+sec+'\','+i+')">×</button>';
+        el.appendChild(div);
+      });
+    });
+    var doneEl = document.getElementById('done-list');
+    doneEl.innerHTML = '';
+    data.done.forEach(function(task, i) {
+      var div = document.createElement('div');
+      div.className = 'task';
+      div.innerHTML = '<input type="checkbox" checked onchange="restore('+i+')">' +
+        '<span class="done-text">'+task.text+'</span>' +
+        '<button onclick="deleteTask(\'done\','+i+')">×</button>';
+      doneEl.appendChild(div);
+    });
+  }
+
+  function complete(sec, i) {
+    var text = data[sec][i];
+    data[sec].splice(i, 1);
+    data.done.unshift({text: text, from: sec});
+    save(); render();
+  }
+
+  function restore(i) {
+    var task = data.done[i];
+    data.done.splice(i, 1);
+    data[task.from || 'other'].push(task.text);
+    save(); render();
+  }
+
+  function deleteTask(sec, i) {
+    data[sec].splice(i, 1);
+    save(); render();
+  }
+
+  function showAdd(sec) {
+    document.getElementById(sec+'-add').style.display = 'flex';
+    document.getElementById(sec+'-input').focus();
+  }
+
+  function addTask(sec) {
+    var input = document.getElementById(sec+'-input');
+    var text = input.value.trim();
+    if (!text) return;
+    data[sec].push(text);
+    input.value = '';
+    document.getElementById(sec+'-add').style.display = 'none';
+    save(); render();
+  }
+
+  render();
+</script>
+</body>
+</html>
